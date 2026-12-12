@@ -241,7 +241,7 @@ export const calendarPlugin: Plugin = {
     if (!travel_details) {
       for (const channel of channels) {
         await channel.send({
-          text: `🧳 ${escapeHtml(classification.extracted.brief ?? email.subject)}\n\n<i>Auto-archived</i>`,
+          text: `🧳 ${escapeHtml(classification.extracted.brief ?? email.subject)}${ctx.delegatedFiling ? "" : "\n\n<i>Auto-archived</i>"}`,
           parse_mode: "HTML",
         });
       }
@@ -347,13 +347,13 @@ export const calendarPlugin: Plugin = {
     }
 
     if (calendarAction === "created") {
-      lines.push(`\n<i>📆 Added to calendar · auto-archived</i>`);
+      lines.push(`\n<i>📆 Added to calendar${ctx.delegatedFiling ? "" : " · auto-archived"}</i>`);
     } else if (calendarAction === "updated") {
-      lines.push(`\n<i>📆 Calendar updated · auto-archived</i>`);
+      lines.push(`\n<i>📆 Calendar updated${ctx.delegatedFiling ? "" : " · auto-archived"}</i>`);
     } else if (calendarAction === "error") {
-      lines.push(`\n<i>⚠️ Calendar error · auto-archived</i>`);
+      lines.push(`\n<i>⚠️ Calendar error${ctx.delegatedFiling ? "" : " · auto-archived"}</i>`);
     } else {
-      lines.push(`\n<i>Auto-archived</i>`);
+      if (!ctx.delegatedFiling) lines.push(`\n<i>Auto-archived</i>`);
     }
 
     for (const channel of channels) {
@@ -370,6 +370,6 @@ export const calendarPlugin: Plugin = {
       }
     }
 
-    await ctx.archiveEmail();
+    if (!ctx.delegatedFiling || calendarAction !== "error") await ctx.archiveEmail();
   },
 };

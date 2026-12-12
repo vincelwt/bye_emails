@@ -28,7 +28,7 @@ export const securityPlugin: Plugin = {
       lines.push(`\n${link("→ Open link", action_link)}`);
     }
 
-    lines.push(`\n<i>Auto-archived</i>`);
+    if (!ctx.delegatedFiling) lines.push(`\n<i>Auto-archived</i>`);
 
     for (const channel of channels) {
       await channel.send({ text: lines.join("\n"), parse_mode: "HTML" });

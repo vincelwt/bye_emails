@@ -1,3 +1,4 @@
+import { delegated, filingLabel } from "../filing";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import type {
@@ -41,6 +42,8 @@ export class ImapWatcher {
     private auth: { user: string; pass: string },
     private events: WatcherEvents
   ) {}
+
+  get delegatedFiling() { return delegated(this.isGmail); }
 
   async start() {
     this.running = true;
@@ -176,7 +179,7 @@ export class ImapWatcher {
       const processedGmailAutoArchiveUids: number[] = [];
 
       if (this.isGmail) {
-        const gmailAutoArchiveUids = await this.findGmailAutoArchiveUids();
+        const gmailAutoArchiveUids = this.delegatedFiling ? new Set<number>() : await this.findGmailAutoArchiveUids();
 
         // Gmail: check X-GM-LABELS for processed label
         for await (const msg of this.client.fetch("1:*", {
@@ -218,7 +221,7 @@ export class ImapWatcher {
         );
       }
 
-      if (processedGmailAutoArchiveUids.length > 0) {
+      if (!this.delegatedFiling && processedGmailAutoArchiveUids.length > 0) {
         const archived = await this.archiveGmailUidsFromCurrentMailbox(
           processedGmailAutoArchiveUids
         );
@@ -309,7 +312,7 @@ export class ImapWatcher {
 
       if (!message || !message.source) return null;
 
-      const gmailCategory = await this.detectGmailCategory(uid);
+      const gmailCategory = this.delegatedFiling ? undefined : await this.detectGmailCategory(uid);
 
       const email = await this.parseEmail(
         uid,
@@ -350,6 +353,7 @@ export class ImapWatcher {
       messageId: parsed.messageId ?? "",
       from: { name: from.name ?? "", address: from.address ?? "" },
       to: to.map((t) => ({ name: t.name ?? "", address: t.address ?? "" })),
+      cc: [parsed.cc ?? []].flat().flatMap(c => c.value.map(a => a.address ?? "")),
       subject: parsed.subject ?? "(no subject)",
       text: parsed.text ?? "",
       html: parsed.html || "",
@@ -499,17 +503,18 @@ export class ImapWatcher {
     }
   }
 
-  async markProcessed(uid: number) {
+  async markProcessed(uid: number, recommend = false) {
     if (!this.client) return;
     const lock = await this.client.getMailboxLock(this.account.mailbox);
     try {
       if (this.isGmail) {
         // Gmail: add custom label via X-GM-LABELS
-        await this.client.messageFlagsAdd(
+        const ok = await this.client.messageFlagsAdd(
           String(uid),
-          [this.account.processed_label],
+          recommend ? [this.account.processed_label, filingLabel] : [this.account.processed_label],
           { uid: true, useLabels: true } as any
         );
+        if (ok === false) throw new Error("Gmail label update failed");
       } else {
         // Non-Gmail: add custom flag
         await this.client.messageFlagsAdd(
