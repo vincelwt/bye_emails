@@ -10,6 +10,7 @@ export interface ParsedEmail {
   messageId: string;
   gmailMessageId?: string;
   gmailThreadId?: string;
+  cc?: string[];
   from: { name: string; address: string };
   to: Array<{ name: string; address: string }>;
   subject: string;
@@ -129,6 +130,7 @@ export interface PluginContext {
   classification: Classification;
   config: Config;
   channels: Channel[];
+  delegatedFiling?: boolean;
   archiveEmail: () => Promise<void>;
 }
 

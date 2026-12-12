@@ -10,7 +10,7 @@ export const archivePlugin: Plugin = {
     const brief = classification.extracted.brief ?? email.subject;
     const silent = isLowPriorityNotification(classification);
 
-    const text = `📬 ${escapeHtml(brief)}\n\n<i>Auto-archived</i>`;
+    const text = `📬 ${escapeHtml(brief)}${ctx.delegatedFiling ? "" : "\n\n<i>Auto-archived</i>"}`;
 
     for (const channel of channels) {
       await channel.send({ text, parse_mode: "HTML", silent });

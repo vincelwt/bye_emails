@@ -1,3 +1,4 @@
+import { delegated, productMail } from "./filing";
 import {
   loadConfig,
   resolveAccountAuth,
@@ -36,6 +37,7 @@ const ACTION_TO_PLUGIN: Record<RuleAction, Plugin> = {
 };
 
 async function main() {
+  delegated(true); // validate the optional cutoff before starting any watcher
   const configPath = process.env.CONFIG_PATH ?? "./config.yaml";
   console.log(`Loading config from ${configPath}...`);
 
@@ -145,13 +147,19 @@ async function handleEmail(
   );
 
   try {
+    const delegatedFiling = watcher.delegatedFiling;
+    if (delegatedFiling && productMail(email)) {
+      await watcher.markProcessed(email.uid);
+      return;
+    }
+    let recommend = false;
     // Classify
     let classification = await classifyEmail(email, config);
     console.log(
       `[${email.accountName}] Classified as "${classification.rule}" (confidence: ${classification.confidence})`
     );
 
-    classification = applyGmailCategoryArchiveOverride(email, classification);
+    if (!delegatedFiling) classification = applyGmailCategoryArchiveOverride(email, classification);
 
     const linearClassification = applyLinearSilentArchiveOverride(
       email,
@@ -178,8 +186,10 @@ async function handleEmail(
       classification,
       config,
       channels,
+      delegatedFiling,
       archiveEmail: async () => {
-        await watcher.archiveEmail(email.uid);
+        if (delegatedFiling || watcher.delegatedFiling) recommend = true;
+        else await watcher.archiveEmail(email.uid);
       },
     });
 
@@ -203,8 +213,8 @@ async function handleEmail(
       }
     }
 
-    // Mark as processed
-    await watcher.markProcessed(email.uid);
+    // The recommendation and completion receipt travel in one IMAP update.
+    await watcher.markProcessed(email.uid, recommend);
 
     console.log(
       `[${email.accountName}] Done: "${email.subject}" -> ${classification.rule}`

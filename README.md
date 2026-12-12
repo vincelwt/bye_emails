@@ -297,3 +297,16 @@ Implement the `Channel` interface — `start()`, `stop()`, `send()`, `sendDocume
 ## License
 
 MIT
+
+### Optional downstream Gmail filing
+
+Set `GMAIL_FILING_AFTER` to a UTC timestamp to delegate automatic Gmail filing
+after that instant. First create the Gmail label `bye_emails/file`. Completed
+plugins request filing with this label alongside the processed label. The
+downstream service decides whether to remove INBOX. Category overrides and
+automatic moves of processed mail stop. An explicit Archive button still works.
+
+Set `GMAIL_PRODUCT_DOMAINS` to comma-separated recipient domains whose customer
+mail is handled downstream. After the same cutoff these messages bypass
+classification and notifications. Automated service senders still use the
+notification plugins. Leave the timestamp unset for standalone operation.
