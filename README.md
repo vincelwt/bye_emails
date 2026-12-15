@@ -306,7 +306,9 @@ plugins request filing with this label alongside the processed label. The
 downstream service decides whether to remove INBOX. Category overrides and
 automatic moves of processed mail stop. An explicit Archive button still works.
 
-Set `GMAIL_PRODUCT_DOMAINS` to comma-separated recipient domains whose customer
-mail is handled downstream. After the same cutoff these messages bypass
+Set `GMAIL_PRODUCT_DOMAINS` to a comma-separated list of recipient domains or
+exact addresses handled downstream. For a shared domain, use an address such
+as `support@example.org` to keep other mail on that domain in notifications.
+After the same cutoff these messages bypass
 classification and notifications. Automated service senders still use the
 notification plugins. Leave the timestamp unset for standalone operation.
