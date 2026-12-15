@@ -24,5 +24,9 @@ export function productMail(
     ...email.to.map(t => t.address), ...(email.cc ?? []),
     email.headers["delivered-to"], email.headers["x-original-to"],
   ];
-  return addresses.some(a => a && owned.has(a.trim().toLowerCase().split("@").pop()!));
+  return addresses.some(a => {
+    const address = a?.trim().toLowerCase();
+    if (!address) return false;
+    return owned.has(address) || owned.has(address.split("@").pop()!);
+  });
 }

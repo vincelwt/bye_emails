@@ -22,6 +22,19 @@ test("customer mail bypasses triage, automated notifications still run", () => {
   expect(productMail({...direct, from:{name:"",address:"no-reply@example.com"}}, domains)).toBe(false);
 });
 
+test("exact support aliases leave other recipients on their domains in notifications", () => {
+  const aliases = "existing.org, support@example.org, support@legacy.app";
+  const msg = { to: [], from: { name: "", address: "customer@example.net" }, headers: {} };
+  const addressed = (address: string) => productMail({ ...msg, to: [{ name: "", address }] }, aliases);
+  expect(addressed("SUPPORT@example.org")).toBe(true);
+  expect(productMail({ ...msg, cc: ["support@legacy.app"] }, aliases)).toBe(true);
+  expect(productMail({ ...msg, headers: { "delivered-to": "support@example.org" } }, aliases)).toBe(true);
+  expect(addressed("vendor@example.org")).toBe(false);
+  expect(addressed("support@legacy.app.example.org")).toBe(false);
+  expect(addressed("service@existing.org")).toBe(true);
+  expect(productMail({ ...msg, cc: ["support@legacy.app"], from: { name: "", address: "alerts@store.org" } }, aliases)).toBe(false);
+});
+
 test("Gmail recommendations are one label update without a move", async () => {
   const labels: string[][] = [];
   const watcher = new ImapWatcher({ processed_label:"handled", mailbox:"INBOX" } as any, {} as any, {} as any);
